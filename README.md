@@ -1,14 +1,14 @@
 # remark-rehype-github-markdown-theme-aware-assets
 
-Render precomputed badge assets into GitHub-flavoured Markdown or `<picture>`-driven HTML that respects light/dark themes. This package focuses on syntax generation and Unified (remark/rehype) integration—badge URL construction and theming live in a complementary data layer.
+Render precomputed badge assets into GitHub-flavoured Markdown or `<picture>`-driven HTML that respects light/dark themes. This package focuses on syntax generation and Unified (remark/rehype) integration - badge URL construction and theming live in a complementary data layer.
 
-## Highlights
-- **Deterministic rendering** – Merge consumer input with safe defaults (dark theme, multi-line output, themed `<picture>` blocks) and obtain normalized, validated badge lists.
-- **Markdown & HTML helpers** – Convert individual badges or entire collections into escaped Markdown or accessible HTML, with optional single-line compaction.
-- **Unified-ready plugins** – Drop-in remark/rehype utilities that transform custom badge nodes (`data.badges`) into rendered content, with flexible injection modes (replace, append, wrap).
-- **Structured errors** – Validation issues surface through a `BadgeValidationError` object (created via `createBadgeValidationError`), and Unified plugins downgrade issues to VFile messages.
-- **Snapshot-tested** – Extensive Vitest coverage for renderer outputs and pipeline integration scenarios.
-- **Typed guardrails** – Conditional badge types flag unsupported field combinations (e.g., `srcLight` with `includeThemedPicture: false`) directly in your editor.
+## Features
+- 🎯 **Deterministic rendering** – Merge consumer input with safe defaults (dark theme, multi-line output, themed `<picture>` blocks) and obtain normalized, validated badge lists.
+- 🧩 **Markdown & HTML helpers** – Convert individual badges or entire collections into escaped Markdown or accessible HTML, with optional single-line compaction.
+- 🔌 **Unified-ready plugins** – Drop-in remark/rehype utilities that transform custom badge nodes (`data.badges`) into rendered content, with flexible injection modes (replace, append, wrap).
+- 🛡️ **Structured errors** – Validation issues surface through a `BadgeValidationError` object (created via `createBadgeValidationError`), and Unified plugins downgrade issues to VFile messages.
+- 🧪 **Snapshot-tested** – Extensive Vitest coverage for renderer outputs and pipeline integration scenarios.
+- 🧭 **Typed guardrails** – Conditional badge types flag unsupported field combinations (e.g., `srcLight` with `includeThemedPicture: false`) directly in your editor.
 
 ## Installation
 
@@ -41,7 +41,7 @@ type MarkdownBadgeAsset = {
 
 type BadgeAsset = ThemedBadgeAsset | MarkdownBadgeAsset;
 
-interface RenderOptions {
+type RenderOptions = {
   includeThemedPicture?: boolean; // default true
   baseTheme?: 'light' | 'dark'; // default 'dark'
   singleLineOutput?: boolean; // default false
@@ -49,12 +49,12 @@ interface RenderOptions {
 }
 ```
 
-When `includeThemedPicture` is omitted (the default), supply themed sources via `srcLight` / `srcDark`. If you only have one variant, set `baseTheme` so the renderer can pick the correct fallback. Attempting to combine `src` with themed rendering—or vice versa—produces a compile-time diagnostic and a runtime validation error.
+When `includeThemedPicture` is omitted (the default), supply themed sources via `srcLight` / `srcDark`. If you only have one variant, set `baseTheme` so the renderer can pick the correct fallback. Attempting to combine `src` with themed rendering - or vice versa - produces a compile-time diagnostic and a runtime validation error.
 
 `renderBadgeCollection` canonicalises the badge array, applies defaults, and returns:
 
 ```ts
-interface BadgeMarkdownResult {
+type BadgeMarkdownResult = {
   markdown: string;
   badges: Array<{
     markdown: string;
