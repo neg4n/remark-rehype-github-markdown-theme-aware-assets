@@ -1,14 +1,13 @@
 # remark-rehype-github-markdown-theme-aware-assets
 
-Render precomputed badge assets into GitHub-flavoured Markdown or `<picture>`-driven HTML that respects light/dark themes. This package focuses on syntax generation and Unified (remark/rehype) integration - badge URL construction and theming live in a complementary data layer.
+Render precomputed asset links into `<picture>` / `<img>` HTML backed by HAST nodes that honour light/dark themes. The core builder produces hastscript elements first, then offers an optional stringifier for consumers outside the Unified pipeline.
 
 ## Features
-- 🎯 **Deterministic rendering** – Merge consumer input with safe defaults (dark theme, multi-line output, themed `<picture>` blocks) and obtain normalized, validated badge lists.
-- 🧩 **Markdown & HTML helpers** – Convert individual badges or entire collections into escaped Markdown or accessible HTML, with optional single-line compaction.
-- 🔌 **Unified-ready plugins** – Drop-in remark/rehype utilities that transform custom badge nodes (`data.badges`) into rendered content, with flexible injection modes (replace, append, wrap).
-- 🛡️ **Structured errors** – Validation issues surface through a `BadgeValidationError` object (created via `createBadgeValidationError`), and Unified plugins downgrade issues to VFile messages.
-- 🧪 **Snapshot-tested** – Extensive Vitest coverage for renderer outputs and pipeline integration scenarios.
-- 🧭 **Typed guardrails** – Conditional badge types flag unsupported field combinations (e.g., `srcLight` with `includeThemedPicture: false`) directly in your editor.
+- 🎯 **Asset-first API** – `renderAsset` / `renderAssets` produce stable markup without any collection/section abstractions.
+- 🧩 **HTML + HAST helpers** – Build reusable hastscript nodes and optionally stringify them for environments outside Unified.
+- 🔌 **Unified-ready plugins** – `remarkAssetEmbed` and `rehypeAssetEmbed` transform nodes exposing `data.assets` into rendered content (replace, append, or wrap in-place).
+- 🛡️ **Structured runtime errors** – Validation problems surface as `AssetValidationError` instances; plugins downgrade them to `vfile` messages so pipelines keep running.
+- 🧪 **Snapshot-tested** – Vitest coverage verifies renderer output and integration scenarios.
 
 ## Installation
 
@@ -21,179 +20,167 @@ npm install remark-rehype-github-markdown-theme-aware-assets
 ## Data Model
 
 ```ts
-type ThemedBadgeAsset = {
-  alt: string;
-  href: string;
-  metadata?: Record<string, unknown>;
-  includeThemedPicture?: true; // default themed <picture> output
-  srcLight?: string;
-  srcDark?: string;
-  baseTheme?: 'light' | 'dark'; // required when only one themed asset exists
-};
+type ThemedAsset = {
+  alt: string
+  href: string
+  metadata?: Record<string, unknown>
+  includeThemedPicture?: true // default: themed <picture>
+  srcLight?: string
+  srcDark?: string
+  baseTheme?: 'light' | 'dark' // required when only one themed asset exists
+}
 
-type MarkdownBadgeAsset = {
-  alt: string;
-  href: string;
-  includeThemedPicture: false;
-  src: string;
-  metadata?: Record<string, unknown>;
-};
+type MarkdownAsset = {
+  alt: string
+  href: string
+  includeThemedPicture: false
+  src: string
+  metadata?: Record<string, unknown>
+}
 
-type BadgeAsset = ThemedBadgeAsset | MarkdownBadgeAsset;
+type Asset = ThemedAsset | MarkdownAsset
 
-type RenderOptions = {
-  includeThemedPicture?: boolean; // default true
-  baseTheme?: 'light' | 'dark'; // default 'dark'
-  singleLineOutput?: boolean; // default false
-  indent?: string;
+type AssetRenderOptions = {
+  includeThemedPicture?: boolean // default true
+  baseTheme?: 'light' | 'dark' // default 'dark'
+  singleLineOutput?: boolean // default false
+  indent?: string // for multi-line HTML output
 }
 ```
 
-When `includeThemedPicture` is omitted (the default), supply themed sources via `srcLight` / `srcDark`. If you only have one variant, set `baseTheme` so the renderer can pick the correct fallback. Attempting to combine `src` with themed rendering - or vice versa - produces a compile-time diagnostic and a runtime validation error.
+When `includeThemedPicture` is omitted (the default), provide themed sources via `srcLight` and/or `srcDark`. If only one variant exists, set `baseTheme` so fallback images are picked correctly. Trying to mix themed/markdown fields is caught at runtime by the built-in validator.
 
-`renderBadgeCollection` canonicalises the badge array, applies defaults, and returns:
-
-```ts
-type BadgeMarkdownResult = {
-  markdown: string;
-  badges: Array<{
-    markdown: string;
-    badge: BadgeAsset;
-    meta: {
-      includeThemedPicture: boolean;
-      baseTheme: 'light' | 'dark';
-      singleLineOutput: boolean;
-    };
-  }>;
-  meta: {
-    includeThemedPicture: boolean;
-    baseTheme: 'light' | 'dark';
-    singleLineOutput: boolean;
-  };
-  highlightedMarkdown?: string;
-}
-```
+> **Input safety**  
+> The library **does not escape or sanitize** strings. Provide already-safe values for `alt`, `href`, and `src*` fields that are suitable for direct insertion into HTML.
 
 ## Core Usage
 
 ```ts
-import { renderBadges } from 'remark-rehype-github-markdown-theme-aware-assets'
+import {
+  buildAssetNodes,
+  renderAsset,
+  renderAssets,
+  renderAssetDetailed,
+  renderAssetsDetailed,
+} from 'remark-rehype-github-markdown-theme-aware-assets'
 
-const badges = [
-  {
-    alt: 'CI Status',
-    href: 'https://github.com/acme/project/actions',
-    srcLight: 'https://img.shields.io/github/actions/workflow/status/acme/project/ci.yml?label=CI&theme=light',
-    srcDark: 'https://img.shields.io/github/actions/workflow/status/acme/project/ci.yml?label=CI&theme=dark',
-  },
-  [
-    {
-      alt: 'Docs',
-      href: 'https://acme.dev/docs',
-      src: 'https://img.shields.io/badge/docs-success.svg',
-      includeThemedPicture: false,
-    },
-    { includeThemedPicture: false },
-  ],
-]
+const ci = {
+  alt: 'CI Status',
+  href: 'https://github.com/acme/project/actions',
+  srcLight: 'https://img.shields.io/github/actions/workflow/status/acme/project/ci.yml?theme=light',
+  srcDark: 'https://img.shields.io/github/actions/workflow/status/acme/project/ci.yml?theme=dark',
+}
 
-const markdown = renderBadges(badges)
-// markdown contains themed <picture> blocks for CI and a Markdown badge for Docs
+const docs = {
+  alt: 'Documentation',
+  href: 'https://acme.dev/docs',
+  src: 'https://img.shields.io/badge/docs-success.svg',
+  includeThemedPicture: false,
+}
 
-const detailed = renderBadgeCollection(badges)
-// detailed.markdown === markdown
-// detailed.badges[0].meta.includeThemedPicture === true
+renderAsset(ci)
+// => themed <picture> markup string (multi-line by default)
+
+renderAssets([ci, docs], { singleLineOutput: true })
+// => both assets rendered on a single line, separated by a space
+
+renderAssetDetailed(ci, { baseTheme: 'light' })
+// => { html, node, asset, options } without recomputing
+
+const result = renderAssetsDetailed([ci, docs])
+// result.html -> combined output
+// result.nodes -> HAST nodes (including separators)
+// result.assets[1].options.includeThemedPicture === false
+
+const nodes = buildAssetNodes([ci, docs])
+// => ElementContent[] suitable for manual HAST manipulation
 ```
 
-### Rendering Helpers
+### API at a glance
 
-- `renderBadge(input, options?)` → string (single badge)
-- `renderBadges(...inputs)` → string (composed badges)
-- `renderBadgeCollection(...inputs)` → `BadgeMarkdownResult`
-- `renderBadgeDetailed(input, options?)` → rendered badge with metadata
-- `normalizeBadges(badges)` → `BadgeAsset[]`
-
-Provide `RenderOptions` explicitly when you need single-line output or want to disable themed pictures:
-
-```ts
-import { renderBadges } from 'remark-rehype-github-markdown-theme-aware-assets'
-
-const compact = renderBadges(badges, { singleLineOutput: true })
-```
-
-All helpers escape Markdown/HTML entities and never mutate the incoming badge metadata.
+- `normalizeAssets(assets)` → validated `Asset[]`
+- `buildAssetNodes(assets, options?)` → `ElementContent[]`
+- `renderAsset(asset, options?)` → HTML string
+- `renderAssets(assets, options?)` → HTML string
+- `renderAssetDetailed(asset, options?)` → `{ html, node, asset, options }`
+- `renderAssetsDetailed(assets, options?)` → `{ html, nodes, assets, options }`
+- `getFallbackSrc(asset, baseTheme)` – helper to pick the right fallback image
+- `isAssetValidationError(error)` → boolean
 
 ## Unified Integration
 
 ### remark
 
-Transform custom badge nodes (e.g., created by directives or a preceding plugin) into rendered Markdown or HTML:
+Transform placeholder nodes that carry an `assets` array in their `data` into rendered HTML strings:
 
 ```ts
 import { remark } from 'remark'
 import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
-import { remarkBadgeEmbed } from 'remark-rehype-github-markdown-theme-aware-assets'
+import { remarkAssetEmbed } from 'remark-rehype-github-markdown-theme-aware-assets'
 
 const processor = remark()
   .use(remarkParse)
-  .use(() => (tree) => {
+  .use(() => tree => {
     tree.children.push({
-      type: 'badgeCollection',
-      data: { badges },
-    })
-  })
-  .use(
-    remarkBadgeEmbed({
-      injectionMode: 'wrap', // 'replace' | 'append' | 'wrap'
-      wrapTagName: 'div',
-      wrapClassName: 'badge-grid',
-    }),
-  )
-  .use(remarkStringify)
-```
-
-By default the plugin replaces the placeholder node with raw HTML/Markdown. When validation fails it emits VFile messages so the pipeline can continue gracefully.
-
-### rehype
-
-Inject `<picture>` / `<img>` elements straight into HAST while keeping the rendered metadata accessible via `node.data.badgeMarkdownResult`.
-
-```ts
-import { rehype } from 'rehype'
-import rehypeStringify from 'rehype-stringify'
-import { rehypeBadgeEmbed } from 'remark-rehype-github-markdown-theme-aware-assets'
-
-const processor = rehype()
-  .data('settings', { fragment: true })
-  .use(() => (tree) => {
-    tree.children.push({
-      type: 'element',
-      tagName: 'div',
-      data: { badges },
+      type: 'asset-placeholder',
+      data: { assets: [ci, docs] },
       children: [],
     })
   })
   .use(
-    rehypeBadgeEmbed({
+    remarkAssetEmbed({
+      injectionMode: 'wrap', // 'replace' | 'append' | 'wrap'
+      wrapTagName: 'div',
+      wrapClassName: 'asset-grid',
+    })
+  )
+  .use(remarkStringify)
+```
+
+The plugin swaps the placeholder for raw HTML string output. Validation issues show up as `vfile.message` entries so your pipeline can decide how to proceed.
+
+### rehype
+
+Inject `<picture>` / `<img>` nodes directly into HAST while keeping render metadata on the original node:
+
+```ts
+import { rehype } from 'rehype'
+import rehypeStringify from 'rehype-stringify'
+import { rehypeAssetEmbed } from 'remark-rehype-github-markdown-theme-aware-assets'
+
+const processor = rehype()
+  .data('settings', { fragment: true })
+  .use(() => tree => {
+    tree.children.push({
+      type: 'element',
+      tagName: 'div',
+      data: { assets: [ci, docs] },
+      children: [],
+    })
+  })
+  .use(
+    rehypeAssetEmbed({
       injectionMode: 'replace',
       wrapTagName: 'div',
-      wrapProperties: { className: ['badge-wrapper'] },
-    }),
+      wrapProperties: { className: ['asset-wrapper'] },
+    })
   )
   .use(rehypeStringify)
 ```
 
+Each processed node receives an `assetRenderResult` with the combined markup and per-asset metadata, which can be inspected by downstream plugins.
+
 ## Error Handling
 
-`normalizeBadges` throws a `BadgeValidationError` (created via `createBadgeValidationError`) when:
-- the badge list is missing or empty
-- the badge entry is not a valid object
-- required badge fields (`alt`, `href`, `src`) are missing
+`normalizeAssets` (and every renderer built on top of it) throws an `AssetValidationError` when:
 
-Each error includes a machine-readable `code` and a `path` describing the location within the original payload.
+- the asset list is empty or undefined,
+- an entry is not an object,
+- required fields (`alt`, `href`, `src` for markdown assets) are missing,
+- theme-specific constraints are violated (e.g. `srcLight` without `includeThemedPicture`).
 
-Within remark/rehype plugins these validation issues become `file.message` calls so the pipeline can continue without crashing.
+Each error carries a machine-readable `code` plus a `path` pointing to the offending field. Unified plugins catch these errors and emit human-friendly messages instead of crashing.
 
 ## Testing
 
@@ -203,10 +190,7 @@ Run the Vitest suite to verify rendering and plugin behaviour:
 pnpm test
 ```
 
-The tests cover:
-- Multi-line vs single-line rendering
-- Themed `<picture>` output vs Markdown fallback
-- remark and rehype plugin integration scenarios
+The tests cover multi-line vs single-line rendering, themed `<picture>` output, and end-to-end remark/rehype integration scenarios.
 
 ## License
 
