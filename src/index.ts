@@ -1,26 +1,33 @@
-export type { BadgeValidationError } from './errors'
-export { createBadgeValidationError, isBadgeValidationError } from './errors'
-export { rehypeBadgeEmbed } from './plugins/rehype-badge-embed'
-export { remarkBadgeEmbed } from './plugins/remark-badge-embed'
-
-export type { BadgeRenderInput } from './render'
-export {
-  getFallbackSrc,
-  normalizeBadges,
-  renderBadge,
-  renderBadgeAsset,
-  renderBadgeCollection,
-  renderBadgeDetailed,
-  renderBadges,
-} from './render'
 export type {
-  BadgeAsset,
-  BadgeBaseTheme,
-  BadgeList,
-  BadgeListInput,
-  BadgeMarkdownBadge,
-  BadgeMarkdownMeta,
-  BadgeMarkdownResult,
-  BadgeValidationIssue,
-  RenderOptions,
-} from './types'
+  Asset,
+  AssetBaseTheme,
+  AssetElement,
+  AssetInput,
+  AssetList,
+  AssetListInput,
+  AssetRenderInput,
+  AssetRenderOptions,
+  RenderedAsset,
+  RenderedAssets,
+} from './assets'
+export {
+  buildAssetNodes,
+  getFallbackSrc,
+  normalizeAssets,
+  renderAsset,
+  renderAssetDetailed,
+  renderAssets,
+  renderAssetsDetailed,
+} from './assets'
+export type {
+  AssetValidationError,
+  AssetValidationIssue,
+  AssetValidationIssueCode,
+} from './errors'
+export {
+  createAssetValidationError,
+  createAssetValidationIssue,
+  isAssetValidationError,
+} from './errors'
+export { rehypeAssetEmbed } from './rehype-asset-embed'
+export { remarkAssetEmbed } from './remark-asset-embed'

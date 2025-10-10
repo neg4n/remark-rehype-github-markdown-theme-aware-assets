@@ -6,33 +6,33 @@ import { remark } from 'remark'
 import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
 import { describe, expect, it } from 'vitest'
-import type { BadgeListInput } from '../src/index'
-import { rehypeBadgeEmbed, remarkBadgeEmbed } from '../src/index'
+import type { AssetListInput } from '../src/index'
+import { rehypeAssetEmbed, remarkAssetEmbed } from '../src/index'
 
-type BadgePlaceholderNode = {
-  type: 'badge-placeholder'
-  data?: { badges?: BadgeListInput }
+type AssetPlaceholderNode = {
+  type: 'asset-placeholder'
+  data?: { assets?: AssetListInput }
   children: []
 }
 
-type BadgeAwareMdastRoot = MdastRoot & {
-  children: Array<RootContent | BadgePlaceholderNode>
+type AssetAwareMdastRoot = MdastRoot & {
+  children: Array<RootContent | AssetPlaceholderNode>
 }
 
-const asMdastRoot = (tree: unknown): BadgeAwareMdastRoot => tree as BadgeAwareMdastRoot
+const asMdastRoot = (tree: unknown): AssetAwareMdastRoot => tree as AssetAwareMdastRoot
 
-type BadgeAwareHastElement = Element & {
-  data?: { badges?: BadgeListInput }
+type AssetAwareHastElement = Element & {
+  data?: { assets?: AssetListInput }
 }
 
-type BadgeAwareHastRoot = HastRoot & {
+type AssetAwareHastRoot = HastRoot & {
   children: ElementContent[]
 }
 
-const asHastRoot = (tree: unknown): BadgeAwareHastRoot => tree as BadgeAwareHastRoot
+const asHastRoot = (tree: unknown): AssetAwareHastRoot => tree as AssetAwareHastRoot
 
-describe('remarkBadgeEmbed integration', () => {
-  const badges: BadgeListInput = [
+describe('remarkAssetEmbed integration', () => {
+  const assets: AssetListInput = [
     {
       alt: 'CI Status',
       href: 'https://ci.example.com',
@@ -41,26 +41,25 @@ describe('remarkBadgeEmbed integration', () => {
     },
   ]
 
-  it('replaces badge nodes with rendered markdown', () => {
+  it('replaces placeholder nodes with rendered HTML', () => {
     const result = remark()
       .use(remarkParse)
       .use(() => tree => {
         const root = asMdastRoot(tree)
         root.children.push({
-          type: 'badge-placeholder',
-          data: { badges },
+          type: 'asset-placeholder',
+          data: { assets },
           children: [],
         })
       })
-      .use(remarkBadgeEmbed())
+      .use(remarkAssetEmbed())
       .use(remarkStringify)
-      .processSync('## Badges\n')
+      .processSync('## Assets\n')
 
     const output = String(result)
-    expect(output).toContain('## Badges')
-    expect(output).toContain(
-      '[![CI Status](https://img.example.com/ci.svg)](https://ci.example.com)'
-    )
+    expect(output).toContain('## Assets')
+    expect(output).toContain('<a href="https://ci.example.com">')
+    expect(output).toContain('<img alt="CI Status" src="https://img.example.com/ci.svg" />')
   })
 
   it('can wrap output in a custom container', () => {
@@ -71,30 +70,28 @@ describe('remarkBadgeEmbed integration', () => {
         root.children = [
           {
             type: 'paragraph',
-            children: [{ type: 'text', value: 'Badges:' }],
+            children: [{ type: 'text', value: 'Assets:' }],
           },
           {
-            type: 'badge-placeholder',
-            data: { badges },
+            type: 'asset-placeholder',
+            data: { assets },
             children: [],
           },
         ]
       })
       .use(
-        remarkBadgeEmbed({
+        remarkAssetEmbed({
           injectionMode: 'wrap',
           wrapTagName: 'div',
-          wrapClassName: 'badge-grid',
+          wrapClassName: 'asset-grid',
         })
       )
       .use(remarkStringify)
       .processSync('')
 
     const output = String(result)
-    expect(output).toContain('<div class="badge-grid">')
-    expect(output).toContain(
-      '[![CI Status](https://img.example.com/ci.svg)](https://ci.example.com)'
-    )
+    expect(output).toContain('<div class="asset-grid">')
+    expect(output).toContain('<a href="https://ci.example.com">')
   })
 
   it('preserves surrounding content when using append mode', () => {
@@ -108,8 +105,8 @@ describe('remarkBadgeEmbed integration', () => {
             children: [{ type: 'text', value: 'Intro' }],
           },
           {
-            type: 'badge-placeholder',
-            data: { badges },
+            type: 'asset-placeholder',
+            data: { assets },
             children: [],
           },
           {
@@ -118,20 +115,18 @@ describe('remarkBadgeEmbed integration', () => {
           },
         ]
       })
-      .use(remarkBadgeEmbed({ injectionMode: 'append' }))
+      .use(remarkAssetEmbed({ injectionMode: 'append' }))
       .use(remarkStringify)
       .processSync('')
 
     const output = String(result)
     expect(output.startsWith('Intro')).toBe(true)
-    expect(output).toContain(
-      '[![CI Status](https://img.example.com/ci.svg)](https://ci.example.com)'
-    )
+    expect(output).toContain('<a href="https://ci.example.com">')
     expect(output.trim().endsWith('Outro')).toBe(true)
   })
 
   it('surfaces validation issues via vfile messages', () => {
-    const invalidBadges: BadgeListInput = [
+    const invalidAssets: AssetListInput = [
       {
         alt: '',
         href: '',
@@ -145,11 +140,11 @@ describe('remarkBadgeEmbed integration', () => {
         const root = asMdastRoot(tree)
         root.children.push({
           type: 'paragraph',
-          data: { badges: invalidBadges },
+          data: { assets: invalidAssets },
           children: [],
         })
       })
-      .use(remarkBadgeEmbed())
+      .use(remarkAssetEmbed())
       .use(remarkStringify)
       .processSync('')
 
@@ -158,8 +153,8 @@ describe('remarkBadgeEmbed integration', () => {
   })
 })
 
-describe('rehypeBadgeEmbed integration', () => {
-  const badges: BadgeListInput = [
+describe('rehypeAssetEmbed integration', () => {
+  const assets: AssetListInput = [
     {
       alt: 'CI Status',
       href: 'https://ci.example.com',
@@ -196,14 +191,14 @@ describe('rehypeBadgeEmbed integration', () => {
                 type: 'element',
                 tagName: 'div',
                 properties: { className: ['placeholder'] },
-                data: { badges },
+                data: { assets },
                 children: [],
               },
             ],
           },
         ]
       })
-      .use(rehypeBadgeEmbed({ injectionMode: 'replace' }))
+      .use(rehypeAssetEmbed({ injectionMode: 'replace' }))
       .use(rehypeStringify)
       .processSync({ value: '' })
 
@@ -228,7 +223,7 @@ describe('rehypeBadgeEmbed integration', () => {
                 type: 'element',
                 tagName: 'badge-placeholder',
                 properties: {},
-                data: { badges },
+                data: { assets },
                 children: [],
               },
             ],
@@ -236,23 +231,23 @@ describe('rehypeBadgeEmbed integration', () => {
         ]
       })
       .use(
-        rehypeBadgeEmbed({
+        rehypeAssetEmbed({
           injectionMode: 'wrap',
           wrapTagName: 'div',
-          wrapProperties: { className: ['badge-wrap'] },
+          wrapProperties: { className: ['asset-wrap'] },
         })
       )
       .use(rehypeStringify)
       .processSync({ value: '' })
 
     const output = String(result)
-    expect(output).toContain('<div class="badge-wrap">')
+    expect(output).toContain('<div class="asset-wrap">')
     expect(output).toContain('href="https://ci.example.com"')
     expect(output).toContain('href="https://coverage.example.com"')
   })
 
   it('uses per-badge base themes to pick a fallback image', () => {
-    const themedBadges: BadgeListInput = [
+    const themedAssets: AssetListInput = [
       {
         alt: 'Docs',
         href: 'https://docs.example.com',
@@ -275,14 +270,14 @@ describe('rehypeBadgeEmbed integration', () => {
                 type: 'element',
                 tagName: 'span',
                 properties: {},
-                data: { badges: themedBadges },
+                data: { assets: themedAssets },
                 children: [],
               },
             ],
           },
         ]
       })
-      .use(rehypeBadgeEmbed())
+      .use(rehypeAssetEmbed())
       .use(rehypeStringify)
       .processSync({ value: '' })
 

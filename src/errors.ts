@@ -1,43 +1,55 @@
-import type { BadgeValidationIssue, BadgeValidationIssueCode } from './types'
+export type AssetValidationIssueCode =
+  | 'asset-input/invalid-list'
+  | 'asset-input/invalid-field'
+  | 'asset-list/empty'
+  | 'asset/invalid-structure'
+  | 'asset/missing-alt'
+  | 'asset/missing-href'
+  | 'asset/missing-src'
+  | 'asset/forbidden-themed-src'
+  | 'asset/forbidden-unthemed-sources'
+  | 'asset/missing-themed-source'
+  | 'asset/invalid-base-theme'
 
-export type BadgeValidationError = Error & {
-  readonly issues: BadgeValidationIssue[]
+export type AssetValidationIssue = {
+  code: AssetValidationIssueCode
+  message: string
+  path: Array<string | number>
+  assetIndex?: number
 }
 
-export function createBadgeValidationError(issues: BadgeValidationIssue[]): BadgeValidationError {
-  const primaryMessage = issues[0]?.message ?? 'Invalid badge document'
-  const message = issues.length > 1 ? `${primaryMessage} (${issues.length} issues)` : primaryMessage
-  const error = new Error(message) as BadgeValidationError
-  error.name = 'BadgeValidationError'
-  Object.defineProperty(error, 'issues', {
-    value: issues,
-    enumerable: true,
-    configurable: false,
-    writable: false,
-  })
-  return error
-}
+export class AssetValidationError extends Error {
+  readonly issues: AssetValidationIssue[]
 
-export function isBadgeValidationError(error: unknown): error is BadgeValidationError {
-  if (!error || typeof error !== 'object') {
-    return false
+  constructor(issues: AssetValidationIssue[]) {
+    const primaryMessage = issues[0]?.message ?? 'Invalid asset configuration'
+    const message =
+      issues.length > 1 ? `${primaryMessage} (${issues.length} issues)` : primaryMessage
+    super(message)
+    this.name = 'AssetValidationError'
+    this.issues = issues
   }
-
-  const candidate = error as Partial<BadgeValidationError>
-  return candidate.name === 'BadgeValidationError' && Array.isArray(candidate.issues)
 }
 
-export function createBadgeValidationIssue(
-  issue: Omit<BadgeValidationIssue, 'code'> & { code: BadgeValidationIssueCode }
-): BadgeValidationIssue {
-  const result: BadgeValidationIssue = {
+export function createAssetValidationError(issues: AssetValidationIssue[]): AssetValidationError {
+  return new AssetValidationError(issues)
+}
+
+export function isAssetValidationError(error: unknown): error is AssetValidationError {
+  return error instanceof AssetValidationError
+}
+
+export function createAssetValidationIssue(
+  issue: Omit<AssetValidationIssue, 'code'> & { code: AssetValidationIssueCode }
+): AssetValidationIssue {
+  const result: AssetValidationIssue = {
     code: issue.code,
     message: issue.message,
     path: issue.path,
   }
 
-  if (typeof issue.badgeIndex !== 'undefined') {
-    result.badgeIndex = issue.badgeIndex
+  if (typeof issue.assetIndex !== 'undefined') {
+    result.assetIndex = issue.assetIndex
   }
 
   return result

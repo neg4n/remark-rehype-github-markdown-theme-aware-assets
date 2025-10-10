@@ -1,33 +1,34 @@
 import type { Html, Root } from 'mdast'
 import type { Data, Node, Parent } from 'unist'
 import { visit } from 'unist-util-visit'
-import { isBadgeValidationError } from '../errors'
-import type { BadgeRenderInput } from '../render'
-import { renderBadgeCollection } from '../render'
-import type { BadgeListInput, BadgeMarkdownResult } from '../types'
-import { escapeHtmlAttribute } from '../utils/escape'
+import {
+  type AssetInput,
+  type AssetListInput,
+  type RenderedAssets,
+  renderAssetsDetailed,
+} from './assets'
+import { isAssetValidationError } from './errors'
 
 export type RemarkInjectionMode = 'replace' | 'append' | 'wrap'
 
-type RenderBadgeCollectionFn = (
-  ...args: Parameters<typeof renderBadgeCollection>
-) => BadgeMarkdownResult
+type RenderAssetsDetailedFn = (assets: AssetListInput) => RenderedAssets
 
-export type RemarkBadgeEmbedOptions = {
-  renderBadges?: RenderBadgeCollectionFn
+export type RemarkAssetEmbedOptions = {
+  renderAssets?: RenderAssetsDetailedFn
   injectionMode?: RemarkInjectionMode
   wrapTagName?: string
   wrapClassName?: string
 }
 
-type BadgeNodeData = Data & {
-  badges?: BadgeListInput | BadgeRenderInput[]
-  badgeMarkdownResult?: BadgeMarkdownResult
+type AssetNodeData = Data & {
+  assets?: AssetListInput | AssetInput
+  badges?: AssetListInput | AssetInput
+  assetRenderResult?: RenderedAssets
   [key: string]: unknown
 }
 
-type BadgeDataNode = Node & {
-  data?: BadgeNodeData
+type AssetDataNode = Node & {
+  data?: AssetNodeData
 }
 
 function createHtmlNode(value: string): Html {
@@ -40,7 +41,7 @@ function wrapMarkdown(
   className: string | undefined,
   singleLine: boolean
 ): string {
-  const classAttribute = className ? ` class="${escapeHtmlAttribute(className)}"` : ''
+  const classAttribute = className ? ` class="${className}"` : ''
   if (singleLine) {
     return `<${tagName}${classAttribute}>${markdown}</${tagName}>`
   }
@@ -74,9 +75,9 @@ function applyInjection(
   parent.children.splice(index, 1, outputNode)
 }
 
-export function remarkBadgeEmbed(options: RemarkBadgeEmbedOptions = {}) {
+export function remarkAssetEmbed(options: RemarkAssetEmbedOptions = {}) {
   const {
-    renderBadges: renderCollection = renderBadgeCollection,
+    renderAssets: renderDetailed = renderAssetsDetailed,
     injectionMode = 'replace',
     wrapTagName = 'div',
     wrapClassName,
@@ -85,38 +86,38 @@ export function remarkBadgeEmbed(options: RemarkBadgeEmbedOptions = {}) {
   return function attacher() {
     return function transform(tree: Root, file?: { message: (reason: string) => void }) {
       visit(tree, (node, index, parent) => {
-        const badgeNode = node as BadgeDataNode
+        const assetNode = node as AssetDataNode
 
-        if (!badgeNode.data || typeof badgeNode.data !== 'object') {
+        if (!assetNode.data || typeof assetNode.data !== 'object') {
           return
         }
 
-        const badges = badgeNode.data.badges
-        if (!badges) {
+        const payload = assetNode.data.assets ?? assetNode.data.badges
+        if (!payload) {
           return
         }
 
         try {
-          const result = Array.isArray(badges)
-            ? renderCollection(badges)
-            : renderCollection([badges])
-          badgeNode.data = {
-            ...badgeNode.data,
-            badgeMarkdownResult: result,
+          const assets: AssetListInput = Array.isArray(payload) ? payload : [payload]
+          const result = renderDetailed(assets)
+          assetNode.data = {
+            ...assetNode.data,
+            assetRenderResult: result,
           }
 
-          const singleLineOutput = result.meta.singleLineOutput ?? false
+          const singleLineOutput = result.options.singleLineOutput ?? false
           const outputValue =
             injectionMode === 'wrap'
-              ? wrapMarkdown(result.markdown, wrapTagName, wrapClassName, singleLineOutput)
-              : result.markdown
+              ? wrapMarkdown(result.html, wrapTagName, wrapClassName, singleLineOutput)
+              : result.html
 
           const outputNode = createHtmlNode(outputValue)
           applyInjection(node, parent ?? undefined, index ?? undefined, outputNode, injectionMode)
         } catch (error) {
-          if (isBadgeValidationError(error)) {
+          if (isAssetValidationError(error)) {
             error.issues.forEach(issue => {
-              file?.message?.(`${issue.message} (path: ${issue.path.join(' > ')})`)
+              const path = issue.path.join(' > ')
+              file?.message?.(`${issue.message}${path ? ` (path: ${path})` : ''}`)
             })
             return
           }
