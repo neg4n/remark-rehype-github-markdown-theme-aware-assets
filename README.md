@@ -1,6 +1,6 @@
 # remark-rehype-github-markdown-theme-aware-assets
 
-Render precomputed asset links into `<picture>` / `<img>` HTML backed by HAST nodes that honour light/dark themes. The core builder produces hastscript elements first, then offers an optional stringifier for consumers outside the Unified pipeline.
+Render precomputed asset links into `<picture>` / `<img>` HTML backed by HAST nodes that honour light/dark themes - especially useful when embedding theme-aware media resources inside GitHub's README. The core builder produces hastscript elements first, then offers an optional stringifier for consumers outside the Unified pipeline.
 
 ## Features
 - 🎯 **Asset-first API** – `renderAsset` / `renderAssets` produce stable markup without any collection/section abstractions.
@@ -181,16 +181,6 @@ Each processed node receives an `assetRenderResult` with the combined markup and
 - theme-specific constraints are violated (e.g. `srcLight` without `includeThemedPicture`).
 
 Each error carries a machine-readable `code` plus a `path` pointing to the offending field. Unified plugins catch these errors and emit human-friendly messages instead of crashing.
-
-## Testing
-
-Run the Vitest suite to verify rendering and plugin behaviour:
-
-```bash
-pnpm test
-```
-
-The tests cover multi-line vs single-line rendering, themed `<picture>` output, and end-to-end remark/rehype integration scenarios.
 
 ## License
 
