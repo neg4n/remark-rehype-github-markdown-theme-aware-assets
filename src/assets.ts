@@ -1,6 +1,6 @@
 import type { Element, ElementContent, Properties, Text } from 'hast'
 import { h } from 'hastscript'
-import { type ZodIssue, z } from 'zod'
+import { z } from 'zod'
 import {
   type AssetValidationIssue,
   createAssetValidationError,
@@ -10,17 +10,16 @@ import {
 const assetBaseThemeSchema = z.union([z.literal('light'), z.literal('dark')])
 
 const assetSchema = z
-  .object({
+  .strictObject({
     alt: z.string().trim().min(1, 'Asset requires alt text'),
     href: z.string().trim().min(1, 'Asset requires an href'),
     src: z.string().trim().min(1).optional(),
     srcLight: z.string().trim().min(1).optional(),
     srcDark: z.string().trim().min(1).optional(),
-    metadata: z.record(z.unknown()).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
     includeThemedPicture: z.boolean().optional(),
     baseTheme: assetBaseThemeSchema.optional(),
   })
-  .strict()
   .superRefine((asset, ctx) => {
     const includeThemed = asset.includeThemedPicture ?? true
     const hasSrc = typeof asset.src === 'string' && asset.src.trim().length > 0
@@ -30,7 +29,7 @@ const assetSchema = z
     if (!includeThemed) {
       if (!hasSrc) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Asset requires a `src` when includeThemedPicture is false',
           path: ['src'],
         })
@@ -38,7 +37,7 @@ const assetSchema = z
 
       if (hasSrcLight) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: '`srcLight` is only supported when includeThemedPicture is true',
           path: ['srcLight'],
         })
@@ -46,7 +45,7 @@ const assetSchema = z
 
       if (hasSrcDark) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: '`srcDark` is only supported when includeThemedPicture is true',
           path: ['srcDark'],
         })
@@ -57,7 +56,7 @@ const assetSchema = z
 
     if (hasSrc) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message:
           'Remove `src` when includeThemedPicture is true; provide theme-specific sources instead',
         path: ['src'],
@@ -66,7 +65,7 @@ const assetSchema = z
 
     if (!hasSrcLight && !hasSrcDark) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Provide at least one themed source via `srcLight` or `srcDark`',
         path: ['srcLight'],
       })
@@ -75,7 +74,7 @@ const assetSchema = z
 
     if (hasSrcLight && !hasSrcDark && asset.baseTheme !== 'light') {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Set `baseTheme` to "light" when only `srcLight` is provided',
         path: ['baseTheme'],
       })
@@ -83,7 +82,7 @@ const assetSchema = z
 
     if (hasSrcDark && !hasSrcLight && asset.baseTheme !== 'dark') {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Set `baseTheme` to "dark" when only `srcDark` is provided',
         path: ['baseTheme'],
       })
@@ -429,11 +428,11 @@ function createSeparatorNode(value: string): Text {
   return { type: 'text', value }
 }
 
-function mapZodIssues(issues: ZodIssue[], input: AssetListInput): AssetValidationIssue[] {
+function mapZodIssues(issues: z.core.$ZodIssue[], input: AssetListInput): AssetValidationIssue[] {
   return issues.map(issue => mapZodIssue(issue, input))
 }
 
-function mapZodIssue(issue: ZodIssue, input: AssetListInput): AssetValidationIssue {
+function mapZodIssue(issue: z.core.$ZodIssue, input: AssetListInput): AssetValidationIssue {
   const path = [...issue.path] as Array<string | number>
 
   if (path.length === 0) {
