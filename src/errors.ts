@@ -11,10 +11,10 @@ export type AssetValidationIssueCode =
   | 'asset/missing-themed-source'
   | 'asset/invalid-base-theme'
 
-export type AssetValidationIssue = {
+export interface AssetValidationIssue {
   code: AssetValidationIssueCode
   message: string
-  path: Array<string | number>
+  path: (string | number)[]
   assetIndex?: number
 }
 
@@ -48,7 +48,7 @@ export function createAssetValidationIssue(
     path: issue.path,
   }
 
-  if (typeof issue.assetIndex !== 'undefined') {
+  if (issue.assetIndex !== undefined) {
     result.assetIndex = issue.assetIndex
   }
 

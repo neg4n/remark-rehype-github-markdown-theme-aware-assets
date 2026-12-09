@@ -1,20 +1,17 @@
 import type { Element, ElementContent, Parent, Root } from 'hast'
-import { h, type Properties } from 'hastscript'
+import { h } from 'hastscript'
+import type { Properties } from 'hastscript'
 import type { Data, Node } from 'unist'
 import { visit } from 'unist-util-visit'
-import {
-  type AssetInput,
-  type AssetListInput,
-  type RenderedAssets,
-  renderAssetsDetailed,
-} from './assets'
+import { renderAssetsDetailed } from './assets'
+import type { AssetInput, AssetListInput, RenderedAssets } from './assets'
 import { isAssetValidationError } from './errors'
 
 export type RehypeInjectionMode = 'replace' | 'append' | 'wrap'
 
 type RenderAssetsDetailedFn = (assets: AssetListInput) => RenderedAssets
 
-export type RehypeAssetEmbedOptions = {
+export interface RehypeAssetEmbedOptions {
   renderAssets?: RenderAssetsDetailedFn
   injectionMode?: RehypeInjectionMode
   wrapTagName?: string
@@ -55,7 +52,7 @@ function applyInjection(
       return
     }
 
-    const replacement = nodes[0]
+    const [replacement] = nodes
     if (replacement && typeof replacement === 'object') {
       Object.assign(node as Partial<Element>, replacement)
     }
@@ -122,10 +119,10 @@ export function rehypeAssetEmbed(options: RehypeAssetEmbedOptions = {}) {
           )
         } catch (error) {
           if (isAssetValidationError(error)) {
-            error.issues.forEach(issue => {
+            for (const issue of error.issues) {
               const path = issue.path.join(' > ')
               file?.message?.(`${issue.message}${path ? ` (path: ${path})` : ''}`)
-            })
+            }
             return
           }
 

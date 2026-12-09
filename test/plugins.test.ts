@@ -1,4 +1,4 @@
-import type { Element, ElementContent, Root as HastRoot } from 'hast'
+import type { ElementContent, Root as HastRoot } from 'hast'
 import type { Root as MdastRoot, RootContent } from 'mdast'
 import { rehype } from 'rehype'
 import rehypeStringify from 'rehype-stringify'
@@ -9,21 +9,17 @@ import { describe, expect, it } from 'vitest'
 import type { AssetListInput } from '../src/index'
 import { rehypeAssetEmbed, remarkAssetEmbed } from '../src/index'
 
-type AssetPlaceholderNode = {
+interface AssetPlaceholderNode {
   type: 'asset-placeholder'
   data?: { assets?: AssetListInput }
   children: []
 }
 
 type AssetAwareMdastRoot = MdastRoot & {
-  children: Array<RootContent | AssetPlaceholderNode>
+  children: (RootContent | AssetPlaceholderNode)[]
 }
 
 const asMdastRoot = (tree: unknown): AssetAwareMdastRoot => tree as AssetAwareMdastRoot
-
-type AssetAwareHastElement = Element & {
-  data?: { assets?: AssetListInput }
-}
 
 type AssetAwareHastRoot = HastRoot & {
   children: ElementContent[]
@@ -120,9 +116,9 @@ describe('remarkAssetEmbed integration', () => {
       .processSync('')
 
     const output = String(result)
-    expect(output.startsWith('Intro')).toBe(true)
+    expect(output.startsWith('Intro')).toBeTruthy()
     expect(output).toContain('<a href="https://ci.example.com">')
-    expect(output.trim().endsWith('Outro')).toBe(true)
+    expect(output.trim().endsWith('Outro')).toBeTruthy()
   })
 
   it('surfaces validation issues via vfile messages', () => {
