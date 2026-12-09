@@ -1,19 +1,15 @@
 import type { Html, Root } from 'mdast'
 import type { Data, Node, Parent } from 'unist'
 import { visit } from 'unist-util-visit'
-import {
-  type AssetInput,
-  type AssetListInput,
-  type RenderedAssets,
-  renderAssetsDetailed,
-} from './assets'
+import { renderAssetsDetailed } from './assets'
+import type { AssetInput, AssetListInput, RenderedAssets } from './assets'
 import { isAssetValidationError } from './errors'
 
 export type RemarkInjectionMode = 'replace' | 'append' | 'wrap'
 
 type RenderAssetsDetailedFn = (assets: AssetListInput) => RenderedAssets
 
-export type RemarkAssetEmbedOptions = {
+export interface RemarkAssetEmbedOptions {
   renderAssets?: RenderAssetsDetailedFn
   injectionMode?: RemarkInjectionMode
   wrapTagName?: string
@@ -115,10 +111,10 @@ export function remarkAssetEmbed(options: RemarkAssetEmbedOptions = {}) {
           applyInjection(node, parent ?? undefined, index ?? undefined, outputNode, injectionMode)
         } catch (error) {
           if (isAssetValidationError(error)) {
-            error.issues.forEach(issue => {
+            for (const issue of error.issues) {
               const path = issue.path.join(' > ')
               file?.message?.(`${issue.message}${path ? ` (path: ${path})` : ''}`)
-            })
+            }
             return
           }
 

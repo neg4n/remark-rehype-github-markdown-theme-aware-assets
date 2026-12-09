@@ -19,11 +19,7 @@ export {
   renderAssets,
   renderAssetsDetailed,
 } from './assets'
-export type {
-  AssetValidationError,
-  AssetValidationIssue,
-  AssetValidationIssueCode,
-} from './errors'
+export type { AssetValidationError, AssetValidationIssue, AssetValidationIssueCode } from './errors'
 export {
   createAssetValidationError,
   createAssetValidationIssue,

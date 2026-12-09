@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  type Asset,
-  type AssetListInput,
-  type AssetValidationError,
   isAssetValidationError,
   normalizeAssets,
   renderAsset,
@@ -10,8 +7,9 @@ import {
   renderAssets,
   renderAssetsDetailed,
 } from '../src/index'
+import type { Asset, AssetListInput } from '../src/index'
 
-describe('renderAsset', () => {
+describe(renderAsset, () => {
   const asset: Asset = {
     alt: 'Build Status',
     href: 'https://example.com/build',
@@ -21,7 +19,7 @@ describe('renderAsset', () => {
 
   it('renders themed picture markup by default', () => {
     expect(renderAsset(asset)).toMatchInlineSnapshot(`
-      "<a href=\"https://example.com/build\">\n  <picture>\n    <source media=\"(prefers-color-scheme: light)\" srcset=\"https://img.example.com/build-light.svg\" />\n    <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://img.example.com/build-dark.svg\" />\n    <img alt=\"Build Status\" src=\"https://img.example.com/build-dark.svg\" />\n  </picture>\n</a>"
+      "<a href="https://example.com/build">\n  <picture>\n    <source media="(prefers-color-scheme: light)" srcset="https://img.example.com/build-light.svg" />\n    <source media="(prefers-color-scheme: dark)" srcset="https://img.example.com/build-dark.svg" />\n    <img alt="Build Status" src="https://img.example.com/build-dark.svg" />\n  </picture>\n</a>"
     `)
   })
 
@@ -29,13 +27,13 @@ describe('renderAsset', () => {
     expect(
       renderAsset(asset, { singleLineOutput: true, baseTheme: 'light' })
     ).toMatchInlineSnapshot(
-      `"<a href=\"https://example.com/build\"><picture><source media=\"(prefers-color-scheme: light)\" srcset=\"https://img.example.com/build-light.svg\" /><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://img.example.com/build-dark.svg\" /><img alt=\"Build Status\" src=\"https://img.example.com/build-light.svg\" /></picture></a>"`
+      `"<a href="https://example.com/build"><picture><source media="(prefers-color-scheme: light)" srcset="https://img.example.com/build-light.svg" /><source media="(prefers-color-scheme: dark)" srcset="https://img.example.com/build-dark.svg" /><img alt="Build Status" src="https://img.example.com/build-light.svg" /></picture></a>"`
     )
   })
 
   it('falls back to markdown when themed pictures are disabled', () => {
     expect(renderAsset(asset, { includeThemedPicture: false })).toMatchInlineSnapshot(`
-      "<a href=\"https://example.com/build\">\n  <img alt=\"Build Status\" src=\"https://img.example.com/build-dark.svg\" />\n</a>"
+      "<a href="https://example.com/build">\n  <img alt="Build Status" src="https://img.example.com/build-dark.svg" />\n</a>"
     `)
   })
 
@@ -54,7 +52,7 @@ describe('renderAsset', () => {
   })
 })
 
-describe('renderAssets', () => {
+describe(renderAssets, () => {
   const coverage: Asset = {
     alt: 'Coverage',
     href: 'https://example.com/coverage',
@@ -70,7 +68,7 @@ describe('renderAssets', () => {
 
   it('joins assets with newlines by default', () => {
     expect(renderAssets([ci, coverage])).toMatchInlineSnapshot(`
-      "<a href=\"https://example.com/ci\">\n  <picture>\n    <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://img.example.com/ci-dark.svg\" />\n    <img alt=\"CI\" src=\"https://img.example.com/ci-dark.svg\" />\n  </picture>\n</a>\n<a href=\"https://example.com/coverage\">\n  <picture>\n    <source media=\"(prefers-color-scheme: light)\" srcset=\"https://img.example.com/coverage-light.svg\" />\n    <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://img.example.com/coverage-dark.svg\" />\n    <img alt=\"Coverage\" src=\"https://img.example.com/coverage-dark.svg\" />\n  </picture>\n</a>"
+      "<a href="https://example.com/ci">\n  <picture>\n    <source media="(prefers-color-scheme: dark)" srcset="https://img.example.com/ci-dark.svg" />\n    <img alt="CI" src="https://img.example.com/ci-dark.svg" />\n  </picture>\n</a>\n<a href="https://example.com/coverage">\n  <picture>\n    <source media="(prefers-color-scheme: light)" srcset="https://img.example.com/coverage-light.svg" />\n    <source media="(prefers-color-scheme: dark)" srcset="https://img.example.com/coverage-dark.svg" />\n    <img alt="Coverage" src="https://img.example.com/coverage-dark.svg" />\n  </picture>\n</a>"
     `)
   })
 
@@ -95,7 +93,7 @@ describe('renderAssets', () => {
   })
 })
 
-describe('renderAssetsDetailed', () => {
+describe(renderAssetsDetailed, () => {
   const asset: Asset = {
     alt: 'CI',
     href: 'https://example.com/ci',
@@ -106,7 +104,7 @@ describe('renderAssetsDetailed', () => {
   it('provides asset metadata alongside HTML nodes', () => {
     const result = renderAssetsDetailed([asset])
 
-    expect(result.options).toEqual({
+    expect(result.options).toStrictEqual({
       includeThemedPicture: true,
       baseTheme: 'dark',
       singleLineOutput: false,
@@ -121,12 +119,12 @@ describe('renderAssetsDetailed', () => {
   it('retains per-asset meta when single-line output enabled', () => {
     const detailed = renderAssetDetailed(asset, { singleLineOutput: true })
 
-    expect(detailed.options.singleLineOutput).toBe(true)
-    expect(detailed.html.includes('\n')).toBe(false)
+    expect(detailed.options.singleLineOutput).toBeTruthy()
+    expect(detailed.html).not.toContain('\n')
   })
 })
 
-describe('normalizeAssets', () => {
+describe(normalizeAssets, () => {
   it('throws structured validation errors for invalid configurations', () => {
     let thrown: unknown
     try {
@@ -145,14 +143,9 @@ describe('normalizeAssets', () => {
     }
 
     expect(thrown).toBeDefined()
-    expect(isAssetValidationError(thrown)).toBe(true)
+    expect(isAssetValidationError(thrown)).toBeTruthy()
 
-    if (isAssetValidationError(thrown)) {
-      const validationError: AssetValidationError = thrown
-      expect(validationError.issues).toHaveLength(4)
-      expect(validationError.issues[0]).toMatchObject({
-        path: [0, 'alt'],
-      })
-    }
+    expect(thrown).toHaveProperty('issues.length', 4)
+    expect(thrown).toHaveProperty('issues.0.path', [0, 'alt'])
   })
 })
