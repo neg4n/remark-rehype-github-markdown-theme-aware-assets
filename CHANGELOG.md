@@ -1,10 +1,10 @@
-# 1.0.0 (2025-10-12)
+# remark-rehype-github-markdown-theme-aware-assets
 
+## 1.0.0 (2025-10-12)
 
 ### Bug Fixes
 
 * remove postinstall script due to npm error ([2c53781](https://github.com/neg4n/remark-rehype-github-markdown-theme-aware-assets/commit/2c53781a0fd09d182be54541d855dd087d3fe1dd))
-
 
 ### Features
 
