@@ -1,7 +1,6 @@
-import type { ElementContent, Root as HastRoot } from 'hast'
+import type { Element, ElementContent, Root as HastRoot } from 'hast'
 import type { Root as MdastRoot, RootContent } from 'mdast'
 import { rehype } from 'rehype'
-import rehypeStringify from 'rehype-stringify'
 import { remark } from 'remark'
 import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
@@ -15,11 +14,16 @@ interface AssetPlaceholderNode {
   children: []
 }
 
-type AssetAwareMdastRoot = MdastRoot & {
+type AssetAwareMdastRoot = Omit<MdastRoot, 'children'> & {
   children: (RootContent | AssetPlaceholderNode)[]
 }
 
 const asMdastRoot = (tree: unknown): AssetAwareMdastRoot => tree as AssetAwareMdastRoot
+
+// hast-util-from-parse5 declares `ElementData.position` as required, so an
+// element literal cannot carry the `data.assets` that rehypeAssetEmbed reads.
+const withAssets = (element: Element, assets: AssetListInput): Element =>
+  Object.assign(element, { data: { assets } })
 
 type AssetAwareHastRoot = HastRoot & {
   children: ElementContent[]
@@ -183,19 +187,20 @@ describe('rehypeAssetEmbed integration', () => {
                 children: [{ type: 'text', value: 'Status' }],
               },
               { type: 'text', value: '\n' },
-              {
-                type: 'element',
-                tagName: 'div',
-                properties: { className: ['placeholder'] },
-                data: { assets },
-                children: [],
-              },
+              withAssets(
+                {
+                  type: 'element',
+                  tagName: 'div',
+                  properties: { className: ['placeholder'] },
+                  children: [],
+                },
+                assets
+              ),
             ],
           },
         ]
       })
       .use(rehypeAssetEmbed({ injectionMode: 'replace' }))
-      .use(rehypeStringify)
       .processSync({ value: '' })
 
     const output = String(result)
@@ -215,13 +220,15 @@ describe('rehypeAssetEmbed integration', () => {
             tagName: 'div',
             properties: { className: ['container'] },
             children: [
-              {
-                type: 'element',
-                tagName: 'badge-placeholder',
-                properties: {},
-                data: { assets },
-                children: [],
-              },
+              withAssets(
+                {
+                  type: 'element',
+                  tagName: 'badge-placeholder',
+                  properties: {},
+                  children: [],
+                },
+                assets
+              ),
             ],
           },
         ]
@@ -233,7 +240,6 @@ describe('rehypeAssetEmbed integration', () => {
           wrapProperties: { className: ['asset-wrap'] },
         })
       )
-      .use(rehypeStringify)
       .processSync({ value: '' })
 
     const output = String(result)
@@ -262,19 +268,20 @@ describe('rehypeAssetEmbed integration', () => {
             tagName: 'div',
             properties: {},
             children: [
-              {
-                type: 'element',
-                tagName: 'span',
-                properties: {},
-                data: { assets: themedAssets },
-                children: [],
-              },
+              withAssets(
+                {
+                  type: 'element',
+                  tagName: 'span',
+                  properties: {},
+                  children: [],
+                },
+                themedAssets
+              ),
             ],
           },
         ]
       })
       .use(rehypeAssetEmbed())
-      .use(rehypeStringify)
       .processSync({ value: '' })
 
     const output = String(result)

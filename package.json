@@ -77,7 +77,6 @@
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "rehype": "^13.0.2",
-    "rehype-stringify": "^9.0.4",
     "remark": "^15.0.1",
     "remark-parse": "^11.0.0",
     "remark-stringify": "^11.0.0",
