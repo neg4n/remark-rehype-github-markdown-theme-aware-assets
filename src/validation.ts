@@ -321,7 +321,7 @@ function checkFields(input: object): AssetFieldChecks {
   }
 }
 
-function validateAsset(input: unknown, index: number): AssetValidation {
+export function validateAsset(input: unknown, index: number): AssetValidation {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     const issue = createAssetValidationIssue({
       code: 'asset/invalid-structure',

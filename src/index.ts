@@ -27,3 +27,5 @@ export {
 } from './errors'
 export { rehypeAssetEmbed } from './rehype-asset-embed'
 export { remarkAssetEmbed } from './remark-asset-embed'
+export { assetListSchema, assetSchema } from './schemas'
+export type { StandardSchemaV1 } from './standard-schema'

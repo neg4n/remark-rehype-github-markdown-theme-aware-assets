@@ -106,6 +106,7 @@ const nodes = buildAssetNodes([ci, docs])
 - `renderAssetsDetailed(assets, options?)` → `{ html, nodes, assets, options }`
 - `getFallbackSrc(asset, baseTheme)` – helper to pick the right fallback image
 - `isAssetValidationError(error)` → boolean
+- `assetSchema` / `assetListSchema` – [Standard Schema](https://standardschema.dev) validators for one asset and for a list
 
 ## Unified Integration
 
@@ -181,6 +182,31 @@ Each processed node receives an `assetRenderResult` with the combined markup and
 - theme-specific constraints are violated (e.g. `srcLight` without `includeThemedPicture`).
 
 Each error carries a machine-readable `code` plus a `path` pointing to the offending field. Unified plugins catch these errors and emit human-friendly messages instead of crashing.
+
+## Validating assets
+
+Two [Standard Schema](https://standardschema.dev) validators check assets without rendering them, so libraries and tools that accept Standard Schema can validate asset input:
+
+| Validator | Validates |
+| --- | --- |
+| `assetSchema` | one asset, as `renderAsset` does |
+| `assetListSchema` | a list of assets, as `normalizeAssets` does |
+
+A validator accepts exactly the input its function accepts and returns the same normalized value. Each issue has the `message` and `path` of the matching `AssetValidationError` issue. `assetSchema` drops the leading list index from paths, so a missing alt text is at `['alt']`. Validation is synchronous.
+
+```ts
+import { assetSchema, renderAsset } from 'remark-rehype-github-markdown-theme-aware-assets'
+
+const result = assetSchema['~standard'].validate(input)
+
+if (result.issues) {
+  console.error(result.issues) // [{ message, path }]
+} else {
+  const html = renderAsset(result.value)
+}
+```
+
+The `StandardSchemaV1` type is exported too. The validators add no runtime dependency.
 
 ## License
 
