@@ -236,4 +236,11 @@ The `StandardSchemaV1` type is exported too. The validators add no runtime depen
 
 ## License
 
-MIT
+<!-- promat:spec:license legal
+config|license=MIT|holder="Igor Klepacki, trading as Enfour Digital"|since=2025
+-->
+<!-- promat:begin:license legal -->
+
+Released under the [MIT](LICENSE) license. Copyright © 2025–2026 Igor Klepacki, trading as Enfour Digital.
+
+<!-- promat:end:license legal -->
