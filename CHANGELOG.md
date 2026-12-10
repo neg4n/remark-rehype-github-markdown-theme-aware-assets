@@ -1,5 +1,15 @@
 # remark-rehype-github-markdown-theme-aware-assets
 
+## 1.1.0
+
+### Minor Changes
+
+- 9a5d10d: Add Standard Schema v1 validators for asset input: `assetSchema` for one asset and `assetListSchema` for a list. Each one accepts exactly what `renderAsset` or `normalizeAssets` accepts, returns the same normalized value, and reports issues with the `message` and `path` of the matching `AssetValidationError` issue. The `StandardSchemaV1` type is exported as well.
+
+### Patch Changes
+
+- 46544f5: Remove the zod dependency. Installing the package no longer pulls in zod (6.15 MB). Validation, error codes and messages are unchanged.
+
 ## 1.0.1
 
 ### Patch Changes
