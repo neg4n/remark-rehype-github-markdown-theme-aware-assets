@@ -295,6 +295,78 @@ describe('normalizeAssets validation', () => {
     expect(issuesOf(input)).toStrictEqual(expected)
   })
 
+  const alignOption = 'Invalid option: expected one of "left"|"right"'
+  const notInt = 'Invalid input: expected int, received number'
+  const notPositive = 'Too small: expected number to be >0'
+
+  it.each<[string, unknown, string]>([
+    ['align', 'center', alignOption],
+    ['align', 'Right', alignOption],
+    ['align', null, alignOption],
+    ['align', 1, alignOption],
+    ...['width', 'height'].flatMap((field): [string, unknown, string][] => [
+      [field, '340', 'Invalid input: expected number, received string'],
+      [field, 0, notPositive],
+      [field, -1, notPositive],
+      [field, 1.5, notInt],
+      [field, Number.NaN, 'Invalid input: expected number, received NaN'],
+      [field, Number.POSITIVE_INFINITY, 'Invalid input: expected number, received Infinity'],
+      [field, null, 'Invalid input: expected number, received null'],
+      [field, 2 ** 53, notInt],
+    ]),
+  ])('reports %s set to %o', (field, value, message) => {
+    expect(issuesOf([{ ...themed, [field]: value }])).toStrictEqual([
+      { code: 'asset-input/invalid-field', message, path: [0, field], assetIndex: 0 },
+    ])
+  })
+
+  it('skips the cross-field rules after a mistyped image attribute', () => {
+    expect(issuesOf([{ ...themed, src: 'https://i.e.com/s.svg', width: '340' }])).toStrictEqual([
+      {
+        code: 'asset-input/invalid-field',
+        message: 'Invalid input: expected number, received string',
+        path: [0, 'width'],
+        assetIndex: 0,
+      },
+    ])
+  })
+
+  it('returns the image attributes after the other fields', () => {
+    const input = {
+      height: 120,
+      width: 340,
+      align: 'right' as const,
+      ...themed,
+      baseTheme: 'dark' as const,
+    }
+
+    const [asset] = normalizeAssets([input])
+
+    expect(asset).toStrictEqual({
+      ...themed,
+      baseTheme: 'dark',
+      align: 'right',
+      width: 340,
+      height: 120,
+    })
+    expect(Object.keys(asset ?? {})).toStrictEqual([
+      'alt',
+      'href',
+      'srcLight',
+      'srcDark',
+      'baseTheme',
+      'align',
+      'width',
+      'height',
+    ])
+  })
+
+  it('accepts align left without flagging it as unrecognized', () => {
+    expect(normalizeAssets([{ ...themed, align: 'left' }])).toStrictEqual([
+      { ...themed, align: 'left' },
+    ])
+  })
+
   it('returns trimmed copies in schema key order', () => {
     const metadata = { k: 1 }
     const input = {

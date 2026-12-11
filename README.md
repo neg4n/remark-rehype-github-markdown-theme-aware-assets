@@ -28,6 +28,9 @@ type ThemedAsset = {
   srcLight?: string
   srcDark?: string
   baseTheme?: 'light' | 'dark' // required when only one themed asset exists
+  align?: 'left' | 'right' // <img align>
+  width?: number // <img width>, a positive integer
+  height?: number // <img height>, a positive integer
 }
 
 type MarkdownAsset = {
@@ -36,6 +39,9 @@ type MarkdownAsset = {
   includeThemedPicture: false
   src: string
   metadata?: Record<string, unknown>
+  align?: 'left' | 'right' // <img align>
+  width?: number // <img width>, a positive integer
+  height?: number // <img height>, a positive integer
 }
 
 type Asset = ThemedAsset | MarkdownAsset
@@ -49,6 +55,26 @@ type AssetRenderOptions = {
 ```
 
 When `includeThemedPicture` is omitted (the default), provide themed sources via `srcLight` and/or `srcDark`. If only one variant exists, set `baseTheme` so fallback images are picked correctly. Trying to mix themed/markdown fields is caught at runtime by the built-in validator.
+
+`align`, `width` and `height` become attributes on the `<img>`, in both the `<picture>` form and the plain image form. GitHub keeps them, so `align: 'right'` with a `width` floats an asset to the right of the README text:
+
+```ts
+renderAsset({
+  alt: 'Project logo',
+  href: 'https://example.com',
+  srcLight: 'https://example.com/logo-light.svg',
+  srcDark: 'https://example.com/logo-dark.svg',
+  align: 'right',
+  width: 340,
+})
+// <a href="https://example.com">
+//   <picture>
+//     <source media="(prefers-color-scheme: light)" srcset="https://example.com/logo-light.svg" />
+//     <source media="(prefers-color-scheme: dark)" srcset="https://example.com/logo-dark.svg" />
+//     <img align="right" width="340" alt="Project logo" src="https://example.com/logo-dark.svg" />
+//   </picture>
+// </a>
+```
 
 > **Input safety**  
 > The library **does not escape or sanitize** strings. Provide already-safe values for `alt`, `href`, and `src*` fields that are suitable for direct insertion into HTML.

@@ -4,7 +4,14 @@ import { createAssetValidationError } from './errors'
 import { validateAssetList } from './validation'
 import type { Asset, AssetBaseTheme, AssetInput, AssetListInput } from './validation'
 
-export type { Asset, AssetBaseTheme, AssetInput, AssetList, AssetListInput } from './validation'
+export type {
+  Asset,
+  AssetBaseTheme,
+  AssetImageAlign,
+  AssetInput,
+  AssetList,
+  AssetListInput,
+} from './validation'
 
 export interface AssetRenderOptions {
   includeThemedPicture: boolean
@@ -96,6 +103,24 @@ function resolveAssetOptions(asset: Asset, defaults: AssetRenderOptions): AssetR
   return options
 }
 
+// GitHub keeps align, width and height on an <img>, also inside a <picture>.
+// Only the fields the asset sets become attributes.
+function createImageElement(asset: Asset, src: string): Element {
+  const properties: Properties = {}
+  if (asset.align !== undefined) {
+    properties.align = asset.align
+  }
+  if (asset.width !== undefined) {
+    properties.width = asset.width
+  }
+  if (asset.height !== undefined) {
+    properties.height = asset.height
+  }
+  properties.alt = asset.alt
+  properties.src = src
+  return h('img', properties)
+}
+
 function createPictureAssetElement(asset: Asset, options: AssetRenderOptions): AssetElement {
   const fallbackSrc = getFallbackSrc(asset, options.baseTheme)
   const pictureChildren: ElementContent[] = []
@@ -118,12 +143,7 @@ function createPictureAssetElement(asset: Asset, options: AssetRenderOptions): A
     )
   }
 
-  pictureChildren.push(
-    h('img', {
-      alt: asset.alt,
-      src: fallbackSrc,
-    })
-  )
+  pictureChildren.push(createImageElement(asset, fallbackSrc))
 
   return h('a', { href: asset.href }, [h('picture', pictureChildren)])
 }
@@ -134,12 +154,7 @@ function createImageAssetElement(asset: Asset, options: AssetRenderOptions): Ass
       ? asset.src
       : getFallbackSrc(asset, options.baseTheme)
 
-  return h('a', { href: asset.href }, [
-    h('img', {
-      alt: asset.alt,
-      src,
-    }),
-  ])
+  return h('a', { href: asset.href }, [createImageElement(asset, src)])
 }
 
 function createAssetElement(asset: Asset, options: AssetRenderOptions): AssetElement {

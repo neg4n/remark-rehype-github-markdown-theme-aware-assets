@@ -74,6 +74,26 @@ describe('Standard Schema validators', () => {
     ])
   })
 
+  it('returns and checks the image attributes', () => {
+    const floated = { ...themed, align: 'right', width: 340, height: 120 }
+
+    expect(validate(assetSchema, floated)).toStrictEqual({
+      value: {
+        alt: 'Build',
+        href: 'https://e.com/b',
+        srcLight: 'https://i.e.com/l.svg',
+        srcDark: 'https://i.e.com/d.svg',
+        metadata: { owner: 'ci' },
+        align: 'right',
+        width: 340,
+        height: 120,
+      },
+    })
+    expect(validate(assetSchema, { ...floated, width: 0 }).issues).toStrictEqual([
+      { message: 'Too small: expected number to be >0', path: ['width'] },
+    ])
+  })
+
   it('reports issues on a list with indexed paths', () => {
     expect(validate(assetListSchema, [themed, { ...themed, href: 5 }, 42]).issues).toStrictEqual([
       { message: 'Asset "Build" is missing href', path: [1, 'href'] },
