@@ -1,5 +1,11 @@
 # remark-rehype-github-markdown-theme-aware-assets
 
+## 1.2.0
+
+### Minor Changes
+
+- 57e1346: Add optional `align`, `width` and `height` fields to an asset. They render as attributes on the `<img>` in both the picture form and the plain image form, so an asset can float to the right of a GitHub README.
+
 ## 1.1.0
 
 ### Minor Changes
