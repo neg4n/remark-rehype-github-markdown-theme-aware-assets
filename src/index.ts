@@ -2,6 +2,7 @@ export type {
   Asset,
   AssetBaseTheme,
   AssetElement,
+  AssetImageAlign,
   AssetInput,
   AssetList,
   AssetListInput,

@@ -52,6 +52,75 @@ describe(renderAsset, () => {
   })
 })
 
+describe('image attributes', () => {
+  const floated: Asset = {
+    alt: 'Logo',
+    href: 'https://example.com',
+    srcLight: 'https://img.example.com/logo-light.svg',
+    srcDark: 'https://img.example.com/logo-dark.svg',
+    align: 'right',
+    width: 340,
+  }
+  const plain: Asset = {
+    alt: 'Logo',
+    href: 'https://example.com',
+    src: 'https://img.example.com/logo.svg',
+    includeThemedPicture: false,
+    align: 'right',
+    width: 340,
+  }
+
+  it('puts align and width on the img inside the picture', () => {
+    expect(renderAsset(floated)).toBe(
+      [
+        '<a href="https://example.com">',
+        '  <picture>',
+        '    <source media="(prefers-color-scheme: light)" srcset="https://img.example.com/logo-light.svg" />',
+        '    <source media="(prefers-color-scheme: dark)" srcset="https://img.example.com/logo-dark.svg" />',
+        '    <img align="right" width="340" alt="Logo" src="https://img.example.com/logo-dark.svg" />',
+        '  </picture>',
+        '</a>',
+      ].join('\n')
+    )
+  })
+
+  it('puts align and width on the img inside the picture on one line', () => {
+    expect(renderAsset(floated, { singleLineOutput: true })).toBe(
+      '<a href="https://example.com"><picture><source media="(prefers-color-scheme: light)" srcset="https://img.example.com/logo-light.svg" /><source media="(prefers-color-scheme: dark)" srcset="https://img.example.com/logo-dark.svg" /><img align="right" width="340" alt="Logo" src="https://img.example.com/logo-dark.svg" /></picture></a>'
+    )
+  })
+
+  it('puts align and width on the plain img', () => {
+    expect(renderAsset(plain)).toBe(
+      [
+        '<a href="https://example.com">',
+        '  <img align="right" width="340" alt="Logo" src="https://img.example.com/logo.svg" />',
+        '</a>',
+      ].join('\n')
+    )
+  })
+
+  it('puts align and width on the plain img on one line', () => {
+    expect(renderAsset(plain, { singleLineOutput: true })).toBe(
+      '<a href="https://example.com"><img align="right" width="340" alt="Logo" src="https://img.example.com/logo.svg" /></a>'
+    )
+  })
+
+  it('renders height after width', () => {
+    expect(renderAsset({ ...plain, height: 120 }, { singleLineOutput: true })).toBe(
+      '<a href="https://example.com"><img align="right" width="340" height="120" alt="Logo" src="https://img.example.com/logo.svg" /></a>'
+    )
+  })
+
+  // GitHub empties a <picture> when the <a> tag shares its line.
+  it('keeps the link tags on their own lines in multi-line output', () => {
+    const lines = renderAsset(floated).split('\n')
+
+    expect(lines[0]).toBe('<a href="https://example.com">')
+    expect(lines.at(-1)).toBe('</a>')
+  })
+})
+
 describe(renderAssets, () => {
   const coverage: Asset = {
     alt: 'Coverage',

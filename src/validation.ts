@@ -3,6 +3,8 @@ import type { AssetValidationIssue, AssetValidationIssueCode } from './errors'
 
 export type AssetBaseTheme = 'light' | 'dark'
 
+export type AssetImageAlign = 'left' | 'right'
+
 export interface AssetInput {
   alt: string
   href: string
@@ -12,6 +14,9 @@ export interface AssetInput {
   metadata?: Record<string, unknown> | undefined
   includeThemedPicture?: boolean | undefined
   baseTheme?: AssetBaseTheme | undefined
+  align?: AssetImageAlign | undefined
+  width?: number | undefined
+  height?: number | undefined
 }
 
 export interface Asset {
@@ -23,6 +28,9 @@ export interface Asset {
   metadata?: Record<string, unknown> | undefined
   includeThemedPicture?: boolean | undefined
   baseTheme?: AssetBaseTheme | undefined
+  align?: AssetImageAlign | undefined
+  width?: number | undefined
+  height?: number | undefined
 }
 
 export type AssetListInput = readonly AssetInput[]
@@ -54,6 +62,9 @@ interface AssetFieldChecks {
   metadata: MetadataCheck
   includeThemedPicture: FieldCheck<boolean | undefined>
   baseTheme: FieldCheck<AssetBaseTheme | undefined>
+  align: FieldCheck<AssetImageAlign | undefined>
+  width: FieldCheck<number | undefined>
+  height: FieldCheck<number | undefined>
 }
 
 type AssetValues = { [Key in keyof Asset]-?: Asset[Key] }
@@ -69,6 +80,9 @@ const ASSET_KEYS = new Set([
   'metadata',
   'includeThemedPicture',
   'baseTheme',
+  'align',
+  'width',
+  'height',
 ])
 
 // Names a value's type the way zod 4 did, so messages for JavaScript callers
@@ -191,6 +205,30 @@ function checkBaseTheme(value: unknown): FieldCheck<AssetBaseTheme | undefined> 
   return { typed: false, messages: ['Invalid input'] }
 }
 
+function checkAlign(value: unknown): FieldCheck<AssetImageAlign | undefined> {
+  if (value === undefined || value === 'left' || value === 'right') {
+    return { typed: true, value, messages: [] }
+  }
+  return { typed: false, messages: ['Invalid option: expected one of "left"|"right"'] }
+}
+
+// A pixel size for the <img> width or height attribute.
+function checkDimension(value: unknown): FieldCheck<number | undefined> {
+  if (value === undefined) {
+    return { typed: true, value, messages: [] }
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return { typed: false, messages: [expected('number', value)] }
+  }
+  if (!Number.isSafeInteger(value)) {
+    return { typed: false, messages: ['Invalid input: expected int, received number'] }
+  }
+  if (value <= 0) {
+    return { typed: false, messages: ['Too small: expected number to be >0'] }
+  }
+  return { typed: true, value, messages: [] }
+}
+
 function unrecognizedKeysMessage(asset: object): string | undefined {
   const keys: string[] = []
   // for...in, because zod 4 also reported inherited enumerable keys.
@@ -238,6 +276,15 @@ function reportFieldIssues(fields: AssetFieldChecks, label: string, report: Repo
   }
   for (const message of fields.baseTheme.messages) {
     report('asset-input/invalid-field', message, ['baseTheme'])
+  }
+  for (const message of fields.align.messages) {
+    report('asset-input/invalid-field', message, ['align'])
+  }
+  for (const message of fields.width.messages) {
+    report('asset-input/invalid-field', message, ['width'])
+  }
+  for (const message of fields.height.messages) {
+    report('asset-input/invalid-field', message, ['height'])
   }
 }
 
@@ -303,6 +350,15 @@ function buildAsset(input: object, values: AssetValues): Asset {
   if ('baseTheme' in input) {
     asset.baseTheme = values.baseTheme
   }
+  if ('align' in input) {
+    asset.align = values.align
+  }
+  if ('width' in input) {
+    asset.width = values.width
+  }
+  if ('height' in input) {
+    asset.height = values.height
+  }
   return asset
 }
 
@@ -318,6 +374,9 @@ function checkFields(input: object): AssetFieldChecks {
       'includeThemedPicture' in input ? input.includeThemedPicture : undefined
     ),
     baseTheme: checkBaseTheme('baseTheme' in input ? input.baseTheme : undefined),
+    align: checkAlign('align' in input ? input.align : undefined),
+    width: checkDimension('width' in input ? input.width : undefined),
+    height: checkDimension('height' in input ? input.height : undefined),
   }
 }
 
@@ -340,7 +399,19 @@ export function validateAsset(input: unknown, index: number): AssetValidation {
   }
 
   const fields = checkFields(input)
-  const { alt, href, src, srcLight, srcDark, metadata, includeThemedPicture, baseTheme } = fields
+  const {
+    alt,
+    href,
+    src,
+    srcLight,
+    srcDark,
+    metadata,
+    includeThemedPicture,
+    baseTheme,
+    align,
+    width,
+    height,
+  } = fields
   const label = alt.typed && alt.value.length > 0 ? alt.value : `#${index}`
 
   reportFieldIssues(fields, label, report)
@@ -357,7 +428,10 @@ export function validateAsset(input: unknown, index: number): AssetValidation {
     !srcDark.typed ||
     !metadata.typed ||
     !includeThemedPicture.typed ||
-    !baseTheme.typed
+    !baseTheme.typed ||
+    !align.typed ||
+    !width.typed ||
+    !height.typed
   ) {
     return { valid: false, issues }
   }
@@ -371,6 +445,9 @@ export function validateAsset(input: unknown, index: number): AssetValidation {
     metadata: metadata.value,
     includeThemedPicture: includeThemedPicture.value,
     baseTheme: baseTheme.value,
+    align: align.value,
+    width: width.value,
+    height: height.value,
   })
   reportCrossFieldIssues(asset, label, report)
   return issues.length > 0 ? { valid: false, issues } : { valid: true, asset }
