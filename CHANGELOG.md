@@ -1,5 +1,11 @@
 # remark-rehype-github-markdown-theme-aware-assets
 
+## 1.2.1
+
+### Patch Changes
+
+- 51facd2: Update the README shown on npm. It now has download, license and coverage badges, install commands for npm, pnpm, yarn and bun, and a contributors section.
+
 ## 1.2.0
 
 ### Minor Changes
