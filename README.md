@@ -1,5 +1,17 @@
 # remark-rehype-github-markdown-theme-aware-assets
 
+<!-- promat:spec:badges top
+config|style=flat-square
+npm-downloads|package=remark-rehype-github-markdown-theme-aware-assets|period=year
+github-license|repository=neg4n/remark-rehype-github-markdown-theme-aware-assets
+coverage|repository=neg4n/remark-rehype-github-markdown-theme-aware-assets
+-->
+<!-- promat:begin:badges top -->
+
+<a href="https://www.npmjs.com/package/remark-rehype-github-markdown-theme-aware-assets"><picture><source media="(prefers-color-scheme: light)" srcset="https://img.shields.io/npm/dy/remark-rehype-github-markdown-theme-aware-assets?style=flat-square&color=f5f5f5&labelColor=e5e5e5" /><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/npm/dy/remark-rehype-github-markdown-theme-aware-assets?style=flat-square&color=111111&labelColor=050505" /><img alt="Yearly npm downloads for the remark-rehype-github-markdown-theme-aware-assets library" src="https://img.shields.io/npm/dy/remark-rehype-github-markdown-theme-aware-assets?style=flat-square&color=111111&labelColor=050505" /></picture></a> <a href="https://github.com/neg4n/remark-rehype-github-markdown-theme-aware-assets/blob/HEAD/LICENSE"><picture><source media="(prefers-color-scheme: light)" srcset="https://img.shields.io/github/license/neg4n/remark-rehype-github-markdown-theme-aware-assets?style=flat-square&color=f5f5f5&labelColor=e5e5e5&label=license&logo=github&logoColor=111111" /><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/github/license/neg4n/remark-rehype-github-markdown-theme-aware-assets?style=flat-square&color=111111&labelColor=050505&label=license&logo=github&logoColor=f5f5f5" /><img alt="License information for neg4n/remark-rehype-github-markdown-theme-aware-assets" src="https://img.shields.io/github/license/neg4n/remark-rehype-github-markdown-theme-aware-assets?style=flat-square&color=111111&labelColor=050505&label=license&logo=github&logoColor=f5f5f5" /></picture></a> <a href="https://github.com/neg4n/remark-rehype-github-markdown-theme-aware-assets/blob/badges/coverage.json"><picture><source media="(prefers-color-scheme: light)" srcset="https://img.shields.io/badge/dynamic/json?style=flat-square&color=f5f5f5&labelColor=e5e5e5&label=coverage&url=https%3A%2F%2Fraw.githubusercontent.com%2Fneg4n%2Fremark-rehype-github-markdown-theme-aware-assets%2Fbadges%2Fcoverage.json&query=%24.lines&suffix=%25" /><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/dynamic/json?style=flat-square&color=111111&labelColor=050505&label=coverage&url=https%3A%2F%2Fraw.githubusercontent.com%2Fneg4n%2Fremark-rehype-github-markdown-theme-aware-assets%2Fbadges%2Fcoverage.json&query=%24.lines&suffix=%25" /><img alt="Test coverage for neg4n/remark-rehype-github-markdown-theme-aware-assets" src="https://img.shields.io/badge/dynamic/json?style=flat-square&color=111111&labelColor=050505&label=coverage&url=https%3A%2F%2Fraw.githubusercontent.com%2Fneg4n%2Fremark-rehype-github-markdown-theme-aware-assets%2Fbadges%2Fcoverage.json&query=%24.lines&suffix=%25" /></picture></a>
+
+<!-- promat:end:badges top -->
+
 Render precomputed asset links into `<picture>` / `<img>` HTML backed by HAST nodes that honour light/dark themes - especially useful when embedding theme-aware media resources inside GitHub's README. The core builder produces hastscript elements first, then offers an optional stringifier for consumers outside the Unified pipeline.
 
 ## Features
@@ -11,11 +23,33 @@ Render precomputed asset links into `<picture>` / `<img>` HTML backed by HAST no
 
 ## Installation
 
-```bash
-pnpm add remark-rehype-github-markdown-theme-aware-assets
-# or
+<!-- promat:spec:install install
+config|from=package.json
+-->
+<!-- promat:begin:install install -->
+
+```sh
 npm install remark-rehype-github-markdown-theme-aware-assets
 ```
+
+<details>
+<summary>pnpm, yarn, bun</summary>
+
+```sh
+pnpm add remark-rehype-github-markdown-theme-aware-assets
+```
+
+```sh
+yarn add remark-rehype-github-markdown-theme-aware-assets
+```
+
+```sh
+bun add remark-rehype-github-markdown-theme-aware-assets
+```
+
+</details>
+
+<!-- promat:end:install install -->
 
 ## Data Model
 
@@ -233,6 +267,17 @@ if (result.issues) {
 ```
 
 The `StandardSchemaV1` type is exported too. The validators add no runtime dependency.
+
+## Contributors
+
+<!-- promat:spec:contributors people
+config|repository=neg4n/remark-rehype-github-markdown-theme-aware-assets
+-->
+<!-- promat:begin:contributors people -->
+
+[![Contributors to neg4n/remark-rehype-github-markdown-theme-aware-assets](https://contrib.rocks/image?repo=neg4n%2Fremark-rehype-github-markdown-theme-aware-assets)](https://github.com/neg4n/remark-rehype-github-markdown-theme-aware-assets/graphs/contributors)
+
+<!-- promat:end:contributors people -->
 
 ## License
 
